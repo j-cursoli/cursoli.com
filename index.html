@@ -754,10 +754,11 @@ const inside=new Set;for(const e of tl.querySelectorAll('[data-p]')){const id=e.
 for(const L of [P,PA])for(const p of L)if(p[6]&&!inside.has(p[0])){const a=L==PA,[y,n]=yearOf(p),life=/^b\./.test(p[5])||!/\d/.test(p[5])?'':' · '+p[5];put(y,n,p[0],p[1]+'&nbsp;'+fl(p[0]),yours(p,a?'Alexa’s':'Joseph Anthony’s')+life,story(p)+seeBtn(p[0]),a?'alexa':mom.has(p[0])?'mom':'dad',p[1])}
 S.forEach(([n,r,t,a],i)=>put(SY[i],SN[i]||'','sib-'+i,n+'&nbsp;'+fl(n),r,`<p>${t}</p>${docs({'Vincenzo Cursoli and Generosa Santoro':['a15','a17'],'Frank Saverio Cursoli':['sh','ce'],'Isabella, Laura, Biagio, Antonio and Enrico Cursoli':['bb','eb']}[n])}${src(a)}`,i>13&&i<20?'mom':'dad',n,/recorded|married|from/.test(SN[i])||i==4?'':' · born'));
 const all=[...tl.children].sort((a,b)=>a.dataset.y-b.dataset.y||a.classList.contains('r')-b.classList.contains('r')||b.classList.contains('era')-a.classList.contains('era'));tl.append(...all);
-let live2=[],tops=[],tall=1,cur2=null,side='',only=false;
+let live2=[],tops=[],tall=1,cur2=null,side='',only=false,drag=false;
 const lab=e=>e.dataset.y>=3000?'No date':e.dataset.y>2026.5?'Today':String(Math.floor(+e.dataset.y+(e.classList.contains('m')&&e.querySelector('.yr').textContent>Math.floor(e.dataset.y)?1:0))),line2=()=>innerHeight*.32;
-const see=()=>{const b=tl.getBoundingClientRect(),at=line2()-b.top;let i=0,j=tops.length-1;while(i<j){const m=i+j+1>>1;tops[m]<=at?i=m:j=m-1}
- const f=Math.max(0,Math.min(1,at/tall)),e=live2[i];knob.style.top=$('bub').style.top=f*100+'%';if(!e||e==cur2)return;cur2?.classList.remove('at');cur2=e;e.classList.add('at');
+const near=at=>{let i=0,j=tops.length-1;while(i<j){const m=i+j+1>>1;tops[m]<=at?i=m:j=m-1}return i};
+const see=()=>{if(drag)return;const at=line2()-tl.getBoundingClientRect().top;paint(live2[near(at)],Math.max(0,Math.min(1,at/tall)))};
+const paint=(e,f)=>{knob.style.top=$('bub').style.top=f*100+'%';if(!e||e==cur2)return;cur2?.classList.remove('at');cur2=e;e.classList.add('at');
  const y=lab(e),w=e.dataset.w,n=$('now');n.dataset.s=e.dataset.s;$('now-y').textContent=y=='No date'?'—':y;$('now-w').textContent=w;$('now-r').textContent=y=='No date'?'No birth year yet':SIDE[e.dataset.s]+(e.dataset.k||'');
  knob.textContent=y=='No date'?'—':y;knob.setAttribute('aria-valuenow',Math.min(2026,Math.floor(e.dataset.y)));knob.setAttribute('aria-valuetext',y+', '+w);$('bub').innerHTML='<b></b><span></span>';$('bub').firstChild.textContent=y;$('bub').lastChild.textContent=w};
 const measure=()=>{live2=[...tl.querySelectorAll('.t:not([hidden])')];tops=live2.map(e=>e.offsetTop);tall=tl.offsetHeight;const h=trk.clientHeight,put=[],out=[],add=(top,t,c)=>{const y=top/tall*h;if(put.every(p=>Math.abs(p-y)>=21)){put.push(y);out.push(`<b class="${c}" style="top:${y}px">${t}</b>`)}};
@@ -775,11 +776,13 @@ const reveal=id=>{const e=$(id),li=e?.closest('#time>li');if(!e)return;grow(fals
 let aim=0,aimT=0;const hop=(d,ms)=>{const i=performance.now()<aimT?aim:live2.indexOf(cur2);let k=i+d;while(ms&&live2[k]&&!live2[k].classList.contains('m'))k+=d;if(live2[k]){aim=k;aimT=performance.now()+900;toY(tops[k]+20,!ms)}};
 document.querySelector('.pick').onclick=e=>{const b=e.target.closest('button');if(!b)return;const y=cur2?+cur2.dataset.y:0,in2=tl.getBoundingClientRect().top<line2();if(b.id=='t-ms')only=!only;else side=b.dataset.f;show();if(in2){const i=live2.findIndex(e=>e.dataset.y>=y);toY(tops[i<0?tops.length-1:i]+20,true)}};
 $('t-up').onclick=()=>hop(-1,true);$('t-dn').onclick=()=>hop(1,true);
-{let on=false,off=0,y0=0,moved=false;const to=y=>{const b=trk.getBoundingClientRect();toY(Math.max(0,Math.min(1,(y-b.top)/b.height))*tall-12,true)};
- // the whole strip drags, not only the year bubble; a tap jumps
- trk.onpointerdown=e=>{if(e.button)return;const b=knob.getBoundingClientRect(),hit=e.target==knob;on=true;moved=hit;y0=e.clientY;off=hit?e.clientY-b.top-b.height/2:0;trk.setPointerCapture(e.pointerId);if(hit)trk.classList.add('on')};
- trk.onpointermove=e=>{if(!on)return;if(!moved&&Math.abs(e.clientY-y0)<5)return;moved=true;trk.classList.add('on');to(e.clientY-off)};
- trk.onpointerup=e=>{if(on&&!moved)to(e.clientY);on=false;trk.classList.remove('on')};trk.onpointercancel=()=>{on=false;trk.classList.remove('on')};
+{let off=0,y0=0,moved=false,hit=false,box=null,at=0;
+ // the page stays still during a drag and moves once, on release: scrolling as the finger moves shifts the strip under it
+ const to=y=>{const f=Math.max(0,Math.min(1,(y-off-box.top)/box.height));at=near(f*tall);paint(live2[at],f)};
+ const end=ok=>{if(!drag)return;drag=false;trk.classList.remove('on');if(ok)toY(tops[at]+20,true);see()};
+ trk.onpointerdown=e=>{if(e.button||drag||!live2.length)return;const b=knob.getBoundingClientRect();hit=e.target==knob;box=trk.getBoundingClientRect();drag=true;moved=false;y0=e.clientY;off=hit?e.clientY-b.top-b.height/2:0;at=Math.max(0,live2.indexOf(cur2));trk.setPointerCapture(e.pointerId);if(hit)trk.classList.add('on')};
+ trk.onpointermove=e=>{if(!drag||!moved&&Math.abs(e.clientY-y0)<5)return;moved=true;trk.classList.add('on');to(e.clientY)};
+ trk.onpointerup=e=>{if(drag&&!moved&&!hit)to(e.clientY);end(moved||!hit)};trk.onpointercancel=()=>end(moved);
  trk.addEventListener('touchmove',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
  knob.onkeydown=e=>{const k={ArrowDown:[1],ArrowUp:[-1],ArrowRight:[1],ArrowLeft:[-1],PageDown:[1,1],PageUp:[-1,1]}[e.key];if(k)hop(...k);else if(e.key=='Home')toY(0,true);else if(e.key=='End')toY(tall-20,true);else return;e.preventDefault()}}
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(a){e.preventDefault();setHash(a.hash);reveal(a.hash.slice(1))}});
